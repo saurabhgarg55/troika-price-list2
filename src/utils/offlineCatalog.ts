@@ -25,10 +25,16 @@ interface CatalogSnapshotRecord {
 
 function computeCatalogSignature(products: Product[]): string {
   if (!products.length) return '0';
-  const first = products[0];
-  const mid = products[Math.floor(products.length / 2)];
-  const last = products[products.length - 1];
-  return `${products.length}:${first?.code ?? ''}:${first?.price ?? ''}:${mid?.code ?? ''}:${mid?.price ?? ''}:${last?.code ?? ''}:${last?.price ?? ''}`;
+  let hash = 2166136261;
+  for (let i = 0; i < products.length; i++) {
+    const p = products[i];
+    const chunk = `${p.code ?? ''}|${p.name ?? ''}|${p.price ?? ''}|${p.size ?? ''}|${p.image ?? ''};`;
+    for (let j = 0; j < chunk.length; j++) {
+      hash ^= chunk.charCodeAt(j);
+      hash = Math.imul(hash, 16777619);
+    }
+  }
+  return `${products.length}:${(hash >>> 0).toString(16)}`;
 }
 
 function openCatalogDB(): Promise<IDBDatabase> {
